@@ -144,6 +144,12 @@ Cada portero puede llevar **estrella** (☆/★ en la tarjeta, la ficha y el
 formulario): los destacados van primero en lista, ranking y Excel y tienen su
 filtro «★ Destacados».
 
+La lista se puede ver en **tarjetas** (foto grande) o en **filas** (tabla con
+edad, nacimiento, club, categoría, nacionalidad, altura, pie, contrato, estado,
+nota y visionados); el botón está a la derecha de los chips de edad y el
+navegador recuerda la elección. En ambas vistas la estrella se marca sin salir
+de la lista y un clic abre la ficha.
+
 **Cargar base** (en la cabecera de la lista y en el estado vacío) añade los
 porteros sub-23 de **Primera y Segunda División** con los datos oficiales de la
 API pública de LaLiga (nombre, nacimiento, lugar, nacionalidad, club, dorsal,

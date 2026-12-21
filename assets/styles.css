@@ -466,3 +466,20 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;back
 .chip-estrella.sel{background:#FFB020;border-color:#FFB020;color:#0A1220}
 .est-ico{color:#FFB020}
 .pdf .est-ico{color:#C77700}
+
+/* Sub-23: vista en filas */
+.vista-toggle{display:inline-flex;gap:4px;margin-left:auto}
+.vista-toggle .chip{min-width:0}
+.sct-filas .tabla{min-width:1080px}
+.sct-tabla td.col-est{width:28px;padding-left:4px;padding-right:0}
+.sct-tabla td.col-foto{width:34px;padding-right:4px}
+.sct-tabla .estrella-fila{position:static;font-size:16px;line-height:1;padding:2px 4px}
+.sct-tabla .avatar-mini{width:30px;height:30px;border-radius:50%;object-fit:cover;display:block}
+.sct-tabla .avatar-sil.avatar-mini{display:block}
+.sct-tabla .col-nombre a{color:inherit;text-decoration:none}
+.sct-tabla .col-nombre .nota{font-size:10px;white-space:nowrap}
+.sct-tabla tr.destacado td{background:rgba(255,176,32,.08)}
+.sct-tabla tbody tr[data-href]{cursor:pointer}
+.sct-tabla tbody tr[data-href]:hover td{background:var(--bg3)}
+.sct-tabla .sct-estado{font-size:10px}
+.sct-tabla td{white-space:nowrap}

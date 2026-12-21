@@ -20,7 +20,7 @@ var ABREV = { 'Juego aéreo': 'J. aéreo', 'Juego de pies': 'J. pies', 'Posicion
 var EDADES = [[0, 'Todas las edades'], [23, 'Sub-23'], [21, 'Sub-21'], [19, 'Sub-19']];
 var MAX_ADJUNTO_MB = 600;
 
-var D = { porteros: [], filtro: { estado: '', categoria: '', edad: 23, buscar: '', orden: 'nota', destacados: false }, borrador: null, volverA: '#/sct', pendientes: [] };
+var D = { porteros: [], filtro: { estado: '', categoria: '', edad: 23, buscar: '', orden: 'nota', destacados: false, vista: (function () { try { return localStorage.getItem('sct-vista') === 'filas' ? 'filas' : 'tarjetas'; } catch (e) { return 'tarjetas'; } })() }, borrador: null, volverA: '#/sct', pendientes: [] };
 
 function cargar() { return A.almacen.todosDe('scouting').then(function (r) { D.porteros = r || []; }); }
 
@@ -138,7 +138,10 @@ function filtrosHtml() {
     (cats.length > 1 ? A.campoSelect('f-categoria', 'Categoría', cats.sort(), f.categoria, 'Todas') : '') +
     A.campoSelect('f-orden', 'Ordenar por', ['nota', 'edad', 'nombre', 'club'], f.orden) + '</div>' +
     '<div class="chips chips-ultimas">' + EDADES.map(function (u) { return '<button type="button" class="chip' + (String(f.edad) === String(u[0]) ? ' sel' : '') + '" data-edad="' + u[0] + '">' + u[1] + '</button>'; }).join('') +
-      '<button type="button" class="chip chip-estrella' + (f.destacados ? ' sel' : '') + '" data-dest="1">★ Destacados</button></div>';
+      '<button type="button" class="chip chip-estrella' + (f.destacados ? ' sel' : '') + '" data-dest="1">★ Destacados</button>' +
+      '<span class="vista-toggle" role="group" aria-label="Modo de vista">' +
+        '<button type="button" class="chip' + (f.vista !== 'filas' ? ' sel' : '') + '" data-vista="tarjetas" title="Ver en tarjetas">▦ Tarjetas</button>' +
+        '<button type="button" class="chip' + (f.vista === 'filas' ? ' sel' : '') + '" data-vista="filas" title="Ver en filas">☰ Filas</button></span></div>';
 }
 
 function montarFiltros(app) {
@@ -150,11 +153,39 @@ function clickFiltros(e) {
   var u = e.target.closest('[data-edad]');
   if (u) { D.filtro.edad = parseInt(u.getAttribute('data-edad'), 10) || 0; A.pintar(); return true; }
   if (e.target.closest('[data-dest]')) { D.filtro.destacados = !D.filtro.destacados; A.pintar(); return true; }
+  var v = e.target.closest('[data-vista]');
+  if (v) { D.filtro.vista = v.getAttribute('data-vista'); try { localStorage.setItem('sct-vista', D.filtro.vista); } catch (err) {} A.pintar(); return true; }
+  var fila = e.target.closest('tr[data-href]');
+  if (fila && !e.target.closest('a,button')) { D.volverA = '#/sct'; location.hash = fila.getAttribute('data-href'); return true; }
   return clickEstrella(e);
+}
+function fila(p) {
+  var e = edad(p), nt = nota(p), nv = notaVisionados(p);
+  return '<tr data-href="#/sct-ficha/' + encodeURIComponent(p.id) + '" class="' + (p.destacado ? 'destacado' : '') + '">' +
+    '<td class="col-est">' + estrellaHtml(p, 'estrella-fila') + '</td>' +
+    '<td class="col-foto">' + fotoHtml(p, 'avatar-mini') + '</td>' +
+    '<td class="col-nombre"><a href="#/sct-ficha/' + encodeURIComponent(p.id) + '"><strong>' + esc(p.nombre || 'Sin nombre') + '</strong></a>' + (p.nombreCompleto && p.nombreCompleto !== p.nombre ? '<div class="nota">' + esc(p.nombreCompleto) + '</div>' : '') + '</td>' +
+    '<td class="num">' + (e != null ? e : '—') + '</td>' +
+    '<td>' + (e != null ? esc(etiquetaEdad(p)) : '—') + '</td>' +
+    '<td>' + esc(A.fechaCorta(p.nacimiento) || '—') + '</td>' +
+    '<td>' + esc(p.club || '—') + '</td>' +
+    '<td>' + esc(p.categoria || '—') + '</td>' +
+    '<td>' + esc(p.nacionalidad || '—') + '</td>' +
+    '<td class="num">' + (p.altura ? esc(p.altura) : '—') + '</td>' +
+    '<td>' + esc(p.pie || '—') + '</td>' +
+    '<td>' + esc(p.contrato || '—') + '</td>' +
+    '<td>' + badgeEstado(p) + '</td>' +
+    '<td class="num"><strong class="sct-nota">' + (nt != null ? nt : '—') + '</strong></td>' +
+    '<td class="num">' + (nv != null ? nv + ' (' + (p.visionados || []).length + ')' : (p.visionados || []).length || '—') + '</td></tr>';
+}
+function tablaHtml(ps) {
+  return '<div class="tabla-env"><table class="tabla compacta sct-tabla"><thead><tr><th></th><th></th><th>Portero</th><th class="num">Edad</th><th>Cat. edad</th><th>Nacimiento</th><th>Club</th><th>Categoría</th><th>Nac.</th><th class="num">Altura</th><th>Pie</th><th>Contrato</th><th>Estado</th><th class="num">Nota</th><th class="num">Visionados</th></tr></thead><tbody>' +
+    ps.map(fila).join('') + '</tbody></table></div>';
 }
 function gridHtml() {
   var ps = filtrados();
-  return ps.length ? ps.map(tarjeta).join('') : '<p class="vacio">Ningún portero con ese filtro.</p>';
+  if (!ps.length) return '<p class="vacio">Ningún portero con ese filtro.</p>';
+  return D.filtro.vista === 'filas' ? tablaHtml(ps) : ps.map(tarjeta).join('');
 }
 
 /* ------------------------------ Vista: lista ------------------------------ */
@@ -168,10 +199,10 @@ function vistaLista(app) {
   var c = function (est) { return D.porteros.filter(function (p) { return p.estado === est; }).length; };
   var dest = D.porteros.filter(function (p) { return p.destacado; }).length;
   var sub23 = D.porteros.filter(function (p) { var e = edad(p); return e != null && e < 23; }).length;
-  app.innerHTML = '<div class="vista"><div class="vista-cab"><h1>Porteros Sub-23</h1><div class="cab-acciones">' + (D.porteros.length ? '<a class="btn" href="#/sct-informe">Ranking</a>' : '') + '<button type="button" class="btn" id="btn-importar-base" title="Añade los porteros sub-23 de Primera, Segunda y Primera RFEF (datos de LaLiga y Wikipedia; hace falta conexión)">Cargar base</button><a class="btn primary" href="#/sct-nuevo">+ Nuevo portero</a></div></div>' +
-    (!D.porteros.length ? '<div class="vacio"><h2>Sin porteros todavía</h2><p>Crea la ficha de cada portero joven que sigas: datos, club, contrato, valoración por apartados y tus informes de cada partido que le veas.</p><p><a class="btn primary grande" href="#/sct-nuevo">+ Crear la primera ficha</a></p><p class="nota">O empieza con la base de <strong>porteros sub-23 de Primera, Segunda y Primera RFEF</strong> (LaLiga: nacimiento, altura, nacionalidad, club y foto oficial; Wikipedia para Primera RFEF: nacimiento, nacionalidad, club, procedencia y contrato). Luego añades valoración, visionados y los de otras categorías. Hace falta conexión.</p><p><button type="button" class="btn grande" id="btn-importar-base">Cargar base de porteros</button></p></div>' :
+  app.innerHTML = '<div class="vista"><div class="vista-cab"><h1>Porteros Sub-23</h1><div class="cab-acciones">' + (D.porteros.length ? '<a class="btn" href="#/sct-informe">Ranking</a>' : '') + '<button type="button" class="btn" id="btn-importar-base" title="Añade los porteros sub-23 de Primera, Segunda, Primera, Segunda y Tercera RFEF (datos de LaLiga y Wikipedia; hace falta conexión)">Cargar base</button><a class="btn primary" href="#/sct-nuevo">+ Nuevo portero</a></div></div>' +
+    (!D.porteros.length ? '<div class="vacio"><h2>Sin porteros todavía</h2><p>Crea la ficha de cada portero joven que sigas: datos, club, contrato, valoración por apartados y tus informes de cada partido que le veas.</p><p><a class="btn primary grande" href="#/sct-nuevo">+ Crear la primera ficha</a></p><p class="nota">O empieza con la base de <strong>porteros sub-23 de Primera, Segunda y las tres categorías RFEF</strong> (LaLiga: nacimiento, altura, nacionalidad, club y foto oficial; Wikipedia para RFEF: nacimiento, nacionalidad, club, grupo, procedencia y contrato). Luego añades valoración, visionados y los de otras categorías. Hace falta conexión.</p><p><button type="button" class="btn grande" id="btn-importar-base">Cargar base de porteros</button></p></div>' :
       '<div class="kpis">' + A.kpi(D.porteros.length, 'Porteros') + A.kpi(sub23, 'Sub-23') + A.kpi(dest, 'Destacados', '★') + A.kpi(c('Prioritario'), 'Prioritarios') + '</div>' +
-      filtrosHtml() + '<div class="jugadores-grid" id="sct-grid">' + gridHtml() + '</div>') + '</div>';
+      filtrosHtml() + '<div class="' + (D.filtro.vista === 'filas' ? 'sct-filas' : 'jugadores-grid') + '" id="sct-grid">' + gridHtml() + '</div>') + '</div>';
   montarFiltros(app);
 }
 
