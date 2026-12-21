@@ -508,7 +508,8 @@ function importarBase() {
         p.nacionalidad = x.nacionalidad || ''; p.club = x.club || ''; p.categoria = x.categoria || ''; p.altura = x.altura || ''; p.peso = x.peso || ''; p.dorsal = x.dorsal || '';
         p.foto = foto; p.fuente = x.fuente || 'LaLiga'; p.fuenteUrl = x.fuenteUrl || ''; p.contrato = x.contrato || '';
         p.observaciones = 'Ficha creada desde la base (' + (x.fuente || 'LaLiga') + ', ' + (base.generado || '') + ').' + (x.cedido ? ' Cedido.' : '') +
-          (x.procedencia ? ' Procede de ' + x.procedencia + '.' : '') + (x.internacional ? ' Internacional ' + x.internacional + '.' : '');
+          (x.procedencia ? ' Procede de ' + x.procedencia + '.' : '') + (x.internacional ? ' Internacional ' + x.internacional + '.' : '') +
+          (x.vigencia === 'sin confirmar' ? ' OJO: la plantilla de origen no indica temporada; comprobar que sigue en el club.' : '');
         return A.almacen.guardarEn('scouting', p).then(function () { D.porteros.push(p); });
       });
     }, Promise.resolve()).then(function () {

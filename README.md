@@ -149,7 +149,9 @@ porteros sub-23 de **Primera y Segunda División** con los datos oficiales de la
 API pública de LaLiga (nombre, nacimiento, lugar, nacionalidad, club, dorsal,
 altura, peso y foto) y los de **Primera RFEF** desde las plantillas de Wikipedia
 en español (nombre, nacimiento, nacionalidad, club, dorsal, procedencia y
-contrato; sin foto ni altura). Todo en `datos/porteros-sub23.json` +
+contrato; sin foto ni altura; a 21/12/2026 cubre 21 de los 40 clubes, los que
+Wikipedia dejó descargar antes de limitar las peticiones; la lista está en
+`clubesRFEF` dentro del JSON). Todo en `datos/porteros-sub23.json` +
 `assets/fotos/sub23/`, generado el 21/12/2026. Solo añade los que no estén, por
 id, así que nunca pisa fichas ya tocadas; hace falta conexión. Pie y agente no
 están en ninguna de las dos fuentes y se rellenan a mano. Segunda y Tercera RFEF
