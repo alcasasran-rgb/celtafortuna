@@ -103,6 +103,9 @@ window.CONFIG = {
   OBJETIVOS_ENTRENO: ['Juego aéreo', 'Juego de pies', 'Blocaje', 'Desvíos', '1x1', 'Posicionamiento', 'Reflejos / reacción',
     'Balón parado', 'Saques / distribución', 'Caídas', 'Físico / fuerza', 'Velocidad / coordinación', 'Táctico / lectura', 'Vídeo / análisis'],
 
+  /* Apartados que se puntúan (0-10) en la ficha de cada portero sub-23. */
+  APARTADOS_PORTERO: ['Juego aéreo', 'Juego de pies', 'Blocaje', '1x1', 'Reflejos', 'Posicionamiento', 'Saques / distribución', 'Personalidad', 'Físico'],
+
   /* Guardar el vídeo dentro del navegador (true) o solo su nombre/enlace (false).
      true = puedes volver a ver el clip desde la app, pero ocupa espacio en el
      dispositivo. false = la app no almacena vídeo, solo los datos. */

@@ -126,17 +126,40 @@ semana, cobertura con **última vez y días sin trabajar** cada objetivo (en roj
 a partir de 14), tabla objetivo × mes y lista de sesiones. En el Excel, hojas
 `ENTRENOS` (una columna por objetivo, 1 = trabajado) y `ENTRENOS RESUMEN`.
 
+## 5d. Porteros Sub-23 (base de datos de scouting)
+
+Selector «Sub-23» arriba. Una **ficha por portero** que se sigue: nombre,
+fecha de nacimiento (edad y categoría Sub-19 / Sub-21 / Sub-23 automáticas),
+nacionalidad, club, categoría, altura, pie, contrato, agente, foto y
+**estado de seguimiento** (Seguimiento, Interesa, Prioritario, Descartado,
+Fichado). **Valoración de 0 a 10** por apartado (juego aéreo, juego de pies,
+blocaje, 1x1, reflejos, posicionamiento, distribución, personalidad, físico;
+lista en `APARTADOS_PORTERO` de `config.js`), nota global automática, radar
+comparado con la media de los demás porteros, fortalezas, a mejorar,
+observaciones, enlaces y archivos adjuntos (clips, informes…).
+Desde la ficha se añaden **informes de visionado** (fecha, partido, minutos,
+nota, observaciones).
+
+Lista con buscador, filtros por estado, categoría y edad (Sub-23 por defecto) y
+orden por nota, edad, nombre o club. **Ranking** con tabla de todos los
+apartados, estado y contrato. PDF de ficha individual y PDF del ranking
+(apaisado). En el Excel, hojas `PORTEROS SUB23` y `VISIONADOS`. Todo entra en
+la copia de seguridad (`scouting` en `copia-goles.json`) y en `adjuntos/`.
+
 ## 6. Carpeta de seguridad (copia automática)
 
 Exportar → *Carpeta de seguridad* → **Elegir carpeta…** (Chrome o Edge de
 escritorio). Desde ese momento, cada vez que se guarda algo la app escribe en
 la carpeta `copia-goles.json` (todo lo registrado), el Excel, los clips en
-`clips/` y los adjuntos de los entrenos en `adjuntos/` (con el id del registro
-delante del nombre). La copia y el Excel se **sobrescriben** con el estado
+`clips/` y los adjuntos de entrenos y fichas de porteros en `adjuntos/` (con el
+id del registro delante del nombre). La copia y el Excel se **sobrescriben** con el estado
 completo; los clips y adjuntos se acumulan, uno por registro, y se quitan al
 borrar el registro. No depende de Google ni
 de ninguna cuenta.
 
+- La pestaña **GUARDAR** (y enlazar o reconectar la carpeta) escribe la copia y
+  el Excel y además copia a `clips/` y `adjuntos/` cualquier archivo que esté
+  en el navegador y falte en la carpeta (p. ej. guardado antes de enlazarla).
 - Si la carpeta ya tiene una copia al enlazarla, primero se incorpora a la app
   (por id, sin borrar nada) y después se escribe: nunca se pisa una copia buena.
 - **Restaurar desde la carpeta** vuelve a cargar datos y clips en otro
@@ -168,6 +191,7 @@ assets/styles.css diseño
 assets/finalizacion.js módulo Finalización de delanteros
 assets/penaltis.js     módulo Penaltis
 assets/entrenos.js     módulo Entrenos (diario de sesiones)
+assets/scouting.js     módulo Porteros Sub-23 (base de datos de scouting)
 assets/carpeta.js      copia automática en una carpeta del ordenador
 ```
 

@@ -90,7 +90,45 @@ function borrarArchivos(sub, ids) {
   }).catch(function () {});
 }
 
-/* Copia completa + Excel. Agrupa peticiones seguidas en una sola escritura. */
+/* Copia a la carpeta los clips y adjuntos que están en el navegador pero
+   aún no en clips/ o adjuntos/ (p. ej. guardados antes de enlazarla).
+   Devuelve cuántos ha copiado. */
+function sincronizarArchivos() {
+  if (E.estado !== 'conectada') return Promise.resolve(0);
+  var n = 0, nombreOk = function (s) { return String(s || 'archivo').replace(/[\\/:*?"<>|]/g, '_'); };
+  function copiar(sub, id, nombre) {
+    return A.almacen.video(id).then(function (r) {
+      if (!r || !r.blob) return;
+      return E.handle.getDirectoryHandle(sub, { create: true }).then(function (d) { return escribir(d, id + '__' + nombreOk(nombre || r.nombre), r.blob); }).then(function () { n++; });
+    }).catch(function () {});
+  }
+  return Promise.all([listarDir('clips'), listarDir('adjuntos')]).then(function (dirs) {
+    var clips = dirs[0], adj = dirs[1];
+    return ['goles', 'finalizaciones', 'penaltis'].reduce(function (p, st) {
+      return p.then(function () { return A.almacen.todosDe(st).catch(function () { return []; }); }).then(function (regs) {
+        return (regs || []).reduce(function (q, reg) {
+          if (!reg.videoId || clips[reg.videoId]) return q;
+          return q.then(function () { return copiar('clips', reg.videoId, reg.videoNombre); });
+        }, Promise.resolve());
+      });
+    }, Promise.resolve()).then(function () {
+      return ['entrenos', 'scouting'].reduce(function (p, st) {
+        return p.then(function () { return A.almacen.todosDe(st).catch(function () { return []; }); }).then(function (regs) {
+          return (regs || []).reduce(function (q, reg) {
+            return (reg.adjuntos || []).reduce(function (r, a) {
+              if (!a.id || adj[a.id]) return r;
+              return r.then(function () { return copiar('adjuntos', a.id, a.nombre); });
+            }, q);
+          }, Promise.resolve());
+        });
+      }, Promise.resolve());
+    });
+  }).then(function () { return n; }).catch(function () { return n; });
+}
+
+/* Copia completa + Excel. Agrupa peticiones seguidas en una sola escritura.
+   Con motivo «manual» (botón GUARDAR, enlazar o reconectar) copia además
+   los clips y adjuntos que falten en la carpeta. */
 function guardarTodo(motivo) {
   if (E.estado !== 'conectada') return Promise.resolve(false);
   if (E.ocupado) { E.pendiente = true; return Promise.resolve(false); }
@@ -98,6 +136,7 @@ function guardarTodo(motivo) {
   pintarEstado('Guardando en la carpeta…');
   var tareas = [escribir(E.handle, 'copia-goles.json', new Blob([A.copiaJSON()], { type: 'application/json' }))];
   try { tareas.push(escribir(E.handle, A.CFG.NOMBRE_EXCEL || 'goles-encajados.xlsx', A.construirExcel())); } catch (e) { /* sin datos para el Excel */ }
+  if (motivo === 'manual') tareas.push(sincronizarArchivos());
   return Promise.all(tareas).then(function () {
     E.ultima = new Date().toISOString(); E.ocupado = false;
     return guardarEstado();
@@ -171,7 +210,9 @@ function restaurarAdjuntos() {
   return listarDir('adjuntos').then(function (archivos) {
     if (!Object.keys(archivos).length) return 0;
     var n = 0;
-    return A.almacen.todosDe('entrenos').then(function (es) {
+    /* Registros con adjuntos: entrenos y fichas de porteros sub-23. */
+    return Promise.all(['entrenos', 'scouting'].map(function (st) { return A.almacen.todosDe(st).catch(function () { return []; }); })).then(function (listas) {
+      var es = [].concat.apply([], listas);
       return (es || []).reduce(function (p, e) {
         return (e.adjuntos || []).reduce(function (q, a) {
           if (!archivos[a.id]) return q;
@@ -191,7 +232,7 @@ function restaurarAdjuntos() {
 function fusionar() {
   var n = 0;
   return leerJSON().then(function (datos) {
-    ['goles', 'finalizaciones', 'penaltis', 'entrenos'].forEach(function (k) { n += (datos[k] || []).length; });
+    ['goles', 'finalizaciones', 'penaltis', 'entrenos', 'scouting'].forEach(function (k) { n += (datos[k] || []).length; });
     return A.importarCopia(datos);
   }).then(restaurarClips).then(function (clips) {
     return A.recargarTodo().then(function () { A.pintar(); return { n: n, clips: clips }; });
@@ -234,7 +275,7 @@ function htmlSeccion() {
         (c ? '<button type="button" class="btn primary" id="carpeta-guardar">Guardar ahora</button><button type="button" class="btn" id="carpeta-restaurar">Restaurar desde la carpeta</button>' : '') +
         (E.handle ? '<button type="button" class="btn" id="carpeta-cambiar">Cambiar carpeta…</button><button type="button" class="btn" id="carpeta-quitar">Desenlazar</button>' : '') +
       '</div>' +
-      (c ? '<p class="nota">En la carpeta: <strong>copia-goles.json</strong> (todo lo registrado), el Excel, <strong>clips/</strong> con los vídeos y <strong>adjuntos/</strong> con los archivos de los entrenos. Para pasar a otro ordenador, copia la carpeta y usa «Restaurar desde la carpeta».</p>' : '')) +
+      (c ? '<p class="nota">En la carpeta: <strong>copia-goles.json</strong> (todo lo registrado), el Excel, <strong>clips/</strong> con los vídeos y <strong>adjuntos/</strong> con los archivos de los entrenos y de las fichas de porteros. Para pasar a otro ordenador, copia la carpeta y usa «Restaurar desde la carpeta».</p>' : '')) +
     '</section>';
 }
 

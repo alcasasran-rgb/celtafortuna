@@ -113,7 +113,7 @@ function aviso(texto, tipo) {
    IndexedDB con tres almacenes: goles (los datos), videos (los clips) y
    ajustes (preferencias y el enlace al archivo Excel). */
 
-var DB_NOMBRE = 'porteros', DB_VERSION = 4, _db = null;
+var DB_NOMBRE = 'porteros', DB_VERSION = 5, _db = null;
 
 function db() {
   if (_db) return Promise.resolve(_db);
@@ -132,6 +132,8 @@ function db() {
       if (!d.objectStoreNames.contains('penaltis')) d.createObjectStore('penaltis', { keyPath: 'id' });
       /* v4: entrenos */
       if (!d.objectStoreNames.contains('entrenos')) d.createObjectStore('entrenos', { keyPath: 'id' });
+      /* v5: porteros sub-23 (scouting) */
+      if (!d.objectStoreNames.contains('scouting')) d.createObjectStore('scouting', { keyPath: 'id' });
     };
     pet.onsuccess = function () { _db = pet.result; res(_db); };
     pet.onerror = function () { rej(pet.error); };
@@ -335,14 +337,15 @@ function pintar() {
   var r = ruta();
   state.vista = r.vista;
   var app = $('#app');
-  var esFin = r.vista.indexOf('fin') === 0, esPen = r.vista.indexOf('pen') === 0, esEnt = r.vista.indexOf('ent') === 0;
+  var esFin = r.vista.indexOf('fin') === 0, esPen = r.vista.indexOf('pen') === 0, esEnt = r.vista.indexOf('ent') === 0, esSct = r.vista.indexOf('sct') === 0;
   if (esFin) state.modo = 'fin';
   else if (esPen) state.modo = 'pen';
   else if (esEnt) state.modo = 'ent';
+  else if (esSct) state.modo = 'sct';
   else if (r.vista !== 'exportar' && r.vista !== 'excel') state.modo = 'goles';
   try { localStorage.setItem('porteros:modo', state.modo); } catch (e) {}
   pintarModo();
-  if (r.vista !== 'informe-pdf') document.body.classList.remove('imprimiendo');
+  if (r.vista !== 'informe-pdf' && r.vista !== 'sct-pdf') document.body.classList.remove('imprimiendo');
 
   if (esFin && window.FIN) {
     window.FIN.pintar(app, r);
@@ -365,8 +368,15 @@ function pintar() {
     window.scrollTo(0, 0);
     return;
   }
-  if (r.vista === 'exportar' && (state.modo === 'fin' || state.modo === 'pen' || state.modo === 'ent')) {
-    var mod = state.modo === 'fin' ? window.FIN : state.modo === 'pen' ? window.PEN : window.ENT;
+  if (esSct && window.SCT) {
+    window.SCT.pintar(app, r);
+    $('.tabbar').innerHTML = htmlTabbar(window.SCT.pestanas(), window.SCT.pestanaActiva(r));
+    actualizarBotonExcel();
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (r.vista === 'exportar' && (state.modo === 'fin' || state.modo === 'pen' || state.modo === 'ent' || state.modo === 'sct')) {
+    var mod = state.modo === 'fin' ? window.FIN : state.modo === 'pen' ? window.PEN : state.modo === 'sct' ? window.SCT : window.ENT;
     vistaExportar(app);
     $('.tabbar').innerHTML = htmlTabbar(mod.pestanas(), 'exportar');
     actualizarBotonExcel();
@@ -435,6 +445,8 @@ function arrancar() {
   }).then(function () {
     return window.ENT && window.ENT.cargar ? window.ENT.cargar() : null;
   }).then(function () {
+    return window.SCT && window.SCT.cargar ? window.SCT.cargar() : null;
+  }).then(function () {
     return window.CARPETA && window.CARPETA.cargar ? window.CARPETA.cargar() : null;
   }).then(function () {
     pintar();
@@ -473,6 +485,7 @@ function campoTexto(nombre, etiqueta, valor, opts) {
     '<input type="' + (opts.tipo || 'text') + '" name="' + esc(nombre) + '" value="' + esc(valor) + '"' +
     (opts.lista ? ' list="lista-' + esc(nombre) + '"' : '') +
     (opts.min != null ? ' min="' + opts.min + '"' : '') + (opts.max != null ? ' max="' + opts.max + '"' : '') +
+    (opts.step != null ? ' step="' + opts.step + '"' : '') +
     (opts.placeholder ? ' placeholder="' + esc(opts.placeholder) + '"' : '') +
     (opts.inputmode ? ' inputmode="' + opts.inputmode + '"' : '') + '>' +
     (opts.lista ? '<datalist id="lista-' + esc(nombre) + '">' + opts.lista.map(function (v) {
@@ -1857,7 +1870,7 @@ function construirExcel() {
     informes.push(hojaInforme(('INFORME · ' + p).slice(0, 31), encajados.filter(function (g) { return g.portero === p; }), p));
   });
 
-  var hojasFin = ((window.FIN && window.FIN.hojasExcel) ? window.FIN.hojasExcel() : []).concat((window.PEN && window.PEN.hojasExcel) ? window.PEN.hojasExcel() : []).concat((window.ENT && window.ENT.hojasExcel) ? window.ENT.hojasExcel() : []);
+  var hojasFin = ((window.FIN && window.FIN.hojasExcel) ? window.FIN.hojasExcel() : []).concat((window.PEN && window.PEN.hojasExcel) ? window.PEN.hojasExcel() : []).concat((window.ENT && window.ENT.hojasExcel) ? window.ENT.hojasExcel() : []).concat((window.SCT && window.SCT.hojasExcel) ? window.SCT.hojasExcel() : []);
 
   return MiniXLSX.crear([
     { nombre: 'LISTA GOLES', filas: lista, congelar: 1, filtro: true, validaciones: validaciones,
@@ -1899,7 +1912,7 @@ function escribirHandle(h, blob) {
 /* Actualiza el Excel: si el usuario eligió un archivo, lo sobrescribe en
    el sitio; si no, lo descarga. */
 function exportarExcel(silencioso) {
-  var hayFin = (window.FIN && window.FIN.cuenta && window.FIN.cuenta() > 0) || (window.PEN && window.PEN.cuenta() > 0) || (window.ENT && window.ENT.cuenta() > 0);
+  var hayFin = (window.FIN && window.FIN.cuenta && window.FIN.cuenta() > 0) || (window.PEN && window.PEN.cuenta() > 0) || (window.ENT && window.ENT.cuenta() > 0) || (window.SCT && window.SCT.cuenta() > 0);
   if (!state.goles.length && !hayFin) { aviso('Aún no hay nada que exportar.', 'error'); return Promise.resolve(); }
   var blob = construirExcel();
   var nombre = CFG.NOMBRE_EXCEL || 'goles-encajados.xlsx';
@@ -1941,7 +1954,8 @@ function copiaJSON() {
                 finalizaciones: extra.finalizaciones || [], jugadores: extra.jugadores || [], equipos: extra.equipos || [],
                 fotosPorteros: state.fotosPorteros,
                 penaltis: window.PEN ? window.PEN.datosCopia().penaltis : [],
-                entrenos: window.ENT ? window.ENT.datosCopia().entrenos : [], objetivosExtra: window.ENT ? window.ENT.datosCopia().objetivosExtra : [] };
+                entrenos: window.ENT ? window.ENT.datosCopia().entrenos : [], objetivosExtra: window.ENT ? window.ENT.datosCopia().objetivosExtra : [],
+                scouting: window.SCT ? window.SCT.datosCopia().scouting : [] };
   return JSON.stringify(datos, null, 1);
 }
 
@@ -1981,6 +1995,8 @@ function importarCopia(datos) {
       return window.PEN && window.PEN.restaurarCopia ? window.PEN.restaurarCopia(datos) : null;
     }).then(function () {
       return window.ENT && window.ENT.restaurarCopia ? window.ENT.restaurarCopia(datos) : null;
+    }).then(function () {
+      return window.SCT && window.SCT.restaurarCopia ? window.SCT.restaurarCopia(datos) : null;
     }).then(function () { return almacen.todos(); }).then(function (gs) {
       state.goles = gs;
       aviso('Importados ' + nuevos + ' goles nuevos y ' + actualizados + ' actualizados.', 'ok');
@@ -1992,7 +2008,8 @@ function importarCopia(datos) {
 function recargarTodo() {
   return almacen.todos().then(function (gs) { state.goles = gs || []; return window.FIN && window.FIN.cargar ? window.FIN.cargar() : null; })
     .then(function () { return window.PEN && window.PEN.cargar ? window.PEN.cargar() : null; })
-    .then(function () { return window.ENT && window.ENT.cargar ? window.ENT.cargar() : null; });
+    .then(function () { return window.ENT && window.ENT.cargar ? window.ENT.cargar() : null; })
+    .then(function () { return window.SCT && window.SCT.cargar ? window.SCT.cargar() : null; });
 }
 
 /* ============================== Vista: informe en PDF ==============================
@@ -2085,7 +2102,7 @@ function vistaInformePDF(app) {
    no hay carpeta, la pide; si el navegador no lo permite, descarga la copia. */
 function guardarTodoAhora() {
   var C = window.CARPETA, st = C ? C.estado() : 'no-soportado';
-  var total = state.goles.length + (window.PEN ? window.PEN.cuenta() : 0) + (window.FIN && window.FIN.cuenta ? window.FIN.cuenta() : 0) + (window.ENT ? window.ENT.cuenta() : 0);
+  var total = state.goles.length + (window.PEN ? window.PEN.cuenta() : 0) + (window.FIN && window.FIN.cuenta ? window.FIN.cuenta() : 0) + (window.ENT ? window.ENT.cuenta() : 0) + (window.SCT ? window.SCT.cuenta() : 0);
   if (st === 'conectada') {
     return C.guardarTodo('manual').then(function (ok) { if (ok) aviso('Guardado: ' + total + ' registros en la carpeta de seguridad.', 'ok'); });
   }
@@ -2111,7 +2128,8 @@ function vistaExportar(app) {
       '<strong>Goles encajados</strong> (' + n + '): LISTA GOLES con las columnas de tu plantilla y desplegables, INFORME con gráficos, RESUMEN, MAPAS, PARTIDOS y TABLA MAESTRA · ' +
       '<strong>Penaltis</strong> (' + (window.PEN ? window.PEN.cuenta() : 0) + '): PENALTIS y resumen por lanzador · ' +
       '<strong>Finalización</strong> (' + (window.FIN && window.FIN.cuenta ? window.FIN.cuenta() : 0) + '): FINALIZACIONES y resumen por jugador · ' +
-      '<strong>Entrenos</strong> (' + (window.ENT ? window.ENT.cuenta() : 0) + '): ENTRENOS y cobertura de objetivos.</p>' +
+      '<strong>Entrenos</strong> (' + (window.ENT ? window.ENT.cuenta() : 0) + '): ENTRENOS y cobertura de objetivos · ' +
+      '<strong>Porteros Sub-23</strong> (' + (window.SCT ? window.SCT.cuenta() : 0) + '): PORTEROS SUB23 con la valoración por apartados y VISIONADOS.</p>' +
       (soportaFS
         ? (conHandle
             ? '<p class="nota ok">Archivo enlazado: <strong>' + esc(state.excelHandle.name) + '</strong>. Se actualiza solo cada vez que guardas un gol; también desde el botón de la cabecera.</p>'
@@ -2177,7 +2195,7 @@ window.APP = {
   contar: contar, ordenado: ordenado, pct: pct, barras: barras, kpi: kpi, svgColumnas: svgColumnas, svgDonut: svgDonut,
   norm: norm, rivales: rivales, vueltaDeJornada: vueltaDeJornada, filtrarUltimas: filtrarUltimas, chipsUltimas: chipsUltimas,
   copiaJSON: copiaJSON, importarCopia: importarCopia, construirExcel: construirExcel, respaldar: respaldar, recargarTodo: recargarTodo, escudoPropio: escudoPropio,
-  avatarPortero: avatarPortero, iniciales: iniciales, slug: slug, imagenConReserva: imagenConReserva,
+  avatarPortero: avatarPortero, iniciales: iniciales, slug: slug, imagenConReserva: imagenConReserva, leerImagen: leerImagen,
   T: T, G: G, SUBTIPO: SUBTIPO, CFG: CFG, Z: Z, COLOR_SERIE: COLOR_SERIE, tarjetaGolHtml: tarjetaGol, claseEvit: claseEvit
 };
 

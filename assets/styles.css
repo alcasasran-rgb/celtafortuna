@@ -415,3 +415,44 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;back
 .tabbar a.tab-guardar{color:var(--accent-ink);background:var(--accent);border-radius:10px;margin:6px 6px 6px 2px}
 .tabbar a.tab-guardar span{font-weight:800}
 .tabbar a.tab-guardar.pulsada{background:#fff}
+
+/* ---- Porteros Sub-23 (scouting) ---- */
+.sct-card .jug-stats{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sct-nota{font-size:18px;color:var(--accent)}
+.badge.sct-estado{border:1px solid currentColor;background:transparent}
+.sct-foto-fila{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+.sct-foto-fila .avatar,.sct-foto-fila .img-wrap .avatar{width:96px;height:96px;border-radius:8px}
+.sct-vals{display:grid;grid-template-columns:1fr;gap:8px 20px;margin-bottom:14px}
+@media (min-width:640px){ .sct-vals{grid-template-columns:1fr 1fr} }
+.sct-val{display:grid;grid-template-columns:minmax(120px,1fr) 2fr 34px;align-items:center;gap:10px;font-size:13px}
+.sct-val input[type=range]{width:100%;accent-color:var(--accent)}
+.sct-val-n{text-align:right;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.sct-datos{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;margin:0}
+.sct-datos dt{color:var(--muted);font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding-top:2px}
+.sct-datos dd{margin:0}
+.sct-vis-form{margin-top:16px}
+.radar{width:100%;max-width:340px;display:block;margin:0 auto}
+.rad-rej{fill:none;stroke:var(--line)}
+.rad-eje{stroke:var(--line)}
+.rad-et{fill:var(--muted);font-size:9px;letter-spacing:.04em}
+.rad-val{fill:rgba(138,195,238,.35);stroke:var(--accent);stroke-width:2}
+.rad-val-p{fill:var(--accent)}
+.rad-cmp{fill:none;stroke:#FFB020;stroke-width:1.5;stroke-dasharray:4 3}
+.rad-cmp-p{fill:#FFB020}
+.leyenda-radar i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px}
+.leyenda-radar .l-val{background:var(--accent)}
+.leyenda-radar .l-cmp{background:#FFB020}
+.pdf .rad-rej,.pdf .rad-eje{stroke:#D5D5D0}
+.pdf .rad-et{fill:#444}
+.pdf .rad-val{fill:rgba(27,95,163,.25);stroke:#1B5FA3}
+.pdf .rad-val-p{fill:#1B5FA3}
+.pdf .rad-cmp{stroke:#C77700}
+.pdf .rad-cmp-p{fill:#C77700}
+.pdf .sct-datos dt{color:#555}
+.pdf .sct-mini{flex:1 1 160px}
+.pdf .sct-mini .radar{max-width:200px}
+.pdf .sct-mini h3 .muted{float:right;color:#1B5FA3}
+.pdf-apaisado .pdf-tabla{font-size:9.5px}
+@media print{ .pdf-apaisado{page:apaisado} @page apaisado{size:A4 landscape;margin:10mm} }
+.pdf .sct-conclusion{margin-top:18px}
+@media (max-width:420px){ .modos a{font-size:9px;letter-spacing:.04em;padding-left:2px;padding-right:2px} }
