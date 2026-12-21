@@ -147,16 +147,16 @@ filtro «★ Destacados».
 **Cargar base** (en la cabecera de la lista y en el estado vacío) añade los
 porteros sub-23 de **Primera y Segunda División** con los datos oficiales de la
 API pública de LaLiga (nombre, nacimiento, lugar, nacionalidad, club, dorsal,
-altura, peso y foto) y los de **Primera RFEF** desde las plantillas de Wikipedia
-en español (nombre, nacimiento, nacionalidad, club, dorsal, procedencia y
-contrato; sin foto ni altura; a 21/12/2026 cubre los 40 clubes; la lista está
-en `clubesRFEF` dentro del JSON). Las fichas cuya plantilla de Wikipedia no
-indica temporada llevan un aviso en Observaciones para comprobar que el portero
-sigue en el club. Todo en `datos/porteros-sub23.json` +
-`assets/fotos/sub23/`, generado el 21/12/2026. Solo añade los que no estén, por
-id, así que nunca pisa fichas ya tocadas; hace falta conexión. Pie y agente no
-están en ninguna de las dos fuentes y se rellenan a mano. Segunda y Tercera RFEF
-no están cubiertas.
+altura, peso y foto) y los de **Primera, Segunda y Tercera RFEF** desde las
+plantillas de Wikipedia en español (nombre, nacimiento, nacionalidad, club,
+grupo, dorsal, procedencia y contrato; sin foto ni altura). La cobertura exacta
+por categoría (clubes con plantilla publicada, fichas añadidas, clubes
+descartados por plantilla antigua) está en `notaRFEF` dentro del JSON; las
+fichas cuya plantilla no es de 2026-27 llevan un aviso en Observaciones para
+comprobar que el portero sigue en el club. Todo en `datos/porteros-sub23.json`
++ `assets/fotos/sub23/`, generado el 21/12/2026. Solo añade los que no estén,
+por id, así que nunca pisa fichas ya tocadas; hace falta conexión. Pie y agente
+no están en ninguna de las fuentes y se rellenan a mano.
 
 Lista con buscador, filtros por estado, categoría y edad (Sub-23 por defecto) y
 orden por nota, edad, nombre o club. **Ranking** con tabla de todos los
