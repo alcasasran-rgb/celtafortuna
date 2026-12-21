@@ -144,13 +144,16 @@ Cada portero puede llevar **estrella** (☆/★ en la tarjeta, la ficha y el
 formulario): los destacados van primero en lista, ranking y Excel y tienen su
 filtro «★ Destacados».
 
-**Cargar LaLiga** (en la cabecera de la lista y en el estado vacío) añade los
-porteros sub-23 de Primera y Segunda División con los datos oficiales de la API
-pública de LaLiga: nombre, nacimiento, lugar, nacionalidad, club, dorsal,
-altura, peso y foto (`datos/porteros-sub23.json` + `assets/fotos/sub23/`;
-generado el 21/12/2026). Solo añade los que no estén, por id, así que nunca pisa
-fichas ya tocadas; hace falta conexión. Pie, contrato y agente no están en esa
-fuente y se rellenan a mano. Las categorías RFEF no las cubre LaLiga.
+**Cargar base** (en la cabecera de la lista y en el estado vacío) añade los
+porteros sub-23 de **Primera y Segunda División** con los datos oficiales de la
+API pública de LaLiga (nombre, nacimiento, lugar, nacionalidad, club, dorsal,
+altura, peso y foto) y los de **Primera RFEF** desde las plantillas de Wikipedia
+en español (nombre, nacimiento, nacionalidad, club, dorsal, procedencia y
+contrato; sin foto ni altura). Todo en `datos/porteros-sub23.json` +
+`assets/fotos/sub23/`, generado el 21/12/2026. Solo añade los que no estén, por
+id, así que nunca pisa fichas ya tocadas; hace falta conexión. Pie y agente no
+están en ninguna de las dos fuentes y se rellenan a mano. Segunda y Tercera RFEF
+no están cubiertas.
 
 Lista con buscador, filtros por estado, categoría y edad (Sub-23 por defecto) y
 orden por nota, edad, nombre o club. **Ranking** con tabla de todos los

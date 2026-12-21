@@ -168,8 +168,8 @@ function vistaLista(app) {
   var c = function (est) { return D.porteros.filter(function (p) { return p.estado === est; }).length; };
   var dest = D.porteros.filter(function (p) { return p.destacado; }).length;
   var sub23 = D.porteros.filter(function (p) { var e = edad(p); return e != null && e < 23; }).length;
-  app.innerHTML = '<div class="vista"><div class="vista-cab"><h1>Porteros Sub-23</h1><div class="cab-acciones">' + (D.porteros.length ? '<a class="btn" href="#/sct-informe">Ranking</a>' : '') + '<button type="button" class="btn" id="btn-importar-base" title="Añade los porteros sub-23 de Primera y Segunda División con los datos oficiales de LaLiga (hace falta conexión)">Cargar LaLiga</button><a class="btn primary" href="#/sct-nuevo">+ Nuevo portero</a></div></div>' +
-    (!D.porteros.length ? '<div class="vacio"><h2>Sin porteros todavía</h2><p>Crea la ficha de cada portero joven que sigas: datos, club, contrato, valoración por apartados y tus informes de cada partido que le veas.</p><p><a class="btn primary grande" href="#/sct-nuevo">+ Crear la primera ficha</a></p><p class="nota">O empieza con la base de <strong>porteros sub-23 de Primera y Segunda División</strong> (datos oficiales de LaLiga: nacimiento, altura, nacionalidad, club y foto). Luego añades valoración, visionados y los de otras categorías. Hace falta conexión.</p><p><button type="button" class="btn grande" id="btn-importar-base">Cargar porteros de LaLiga</button></p></div>' :
+  app.innerHTML = '<div class="vista"><div class="vista-cab"><h1>Porteros Sub-23</h1><div class="cab-acciones">' + (D.porteros.length ? '<a class="btn" href="#/sct-informe">Ranking</a>' : '') + '<button type="button" class="btn" id="btn-importar-base" title="Añade los porteros sub-23 de Primera, Segunda y Primera RFEF (datos de LaLiga y Wikipedia; hace falta conexión)">Cargar base</button><a class="btn primary" href="#/sct-nuevo">+ Nuevo portero</a></div></div>' +
+    (!D.porteros.length ? '<div class="vacio"><h2>Sin porteros todavía</h2><p>Crea la ficha de cada portero joven que sigas: datos, club, contrato, valoración por apartados y tus informes de cada partido que le veas.</p><p><a class="btn primary grande" href="#/sct-nuevo">+ Crear la primera ficha</a></p><p class="nota">O empieza con la base de <strong>porteros sub-23 de Primera, Segunda y Primera RFEF</strong> (LaLiga: nacimiento, altura, nacionalidad, club y foto oficial; Wikipedia para Primera RFEF: nacimiento, nacionalidad, club, procedencia y contrato). Luego añades valoración, visionados y los de otras categorías. Hace falta conexión.</p><p><button type="button" class="btn grande" id="btn-importar-base">Cargar base de porteros</button></p></div>' :
       '<div class="kpis">' + A.kpi(D.porteros.length, 'Porteros') + A.kpi(sub23, 'Sub-23') + A.kpi(dest, 'Destacados', '★') + A.kpi(c('Prioritario'), 'Prioritarios') + '</div>' +
       filtrosHtml() + '<div class="jugadores-grid" id="sct-grid">' + gridHtml() + '</div>') + '</div>';
   montarFiltros(app);
@@ -506,8 +506,9 @@ function importarBase() {
         var p = borradorNuevo();
         p.id = x.id; p.nombre = x.nombre || x.nombreCompleto || ''; p.nombreCompleto = x.nombreCompleto || ''; p.nacimiento = x.nacimiento || ''; p.lugar = x.lugar || '';
         p.nacionalidad = x.nacionalidad || ''; p.club = x.club || ''; p.categoria = x.categoria || ''; p.altura = x.altura || ''; p.peso = x.peso || ''; p.dorsal = x.dorsal || '';
-        p.foto = foto; p.fuente = x.fuente || 'LaLiga'; p.fuenteUrl = x.fuenteUrl || '';
-        p.observaciones = 'Ficha creada desde la base de LaLiga (' + (base.generado || '') + ').' + (x.cedido ? ' Cedido.' : '');
+        p.foto = foto; p.fuente = x.fuente || 'LaLiga'; p.fuenteUrl = x.fuenteUrl || ''; p.contrato = x.contrato || '';
+        p.observaciones = 'Ficha creada desde la base (' + (x.fuente || 'LaLiga') + ', ' + (base.generado || '') + ').' + (x.cedido ? ' Cedido.' : '') +
+          (x.procedencia ? ' Procede de ' + x.procedencia + '.' : '') + (x.internacional ? ' Internacional ' + x.internacional + '.' : '');
         return A.almacen.guardarEn('scouting', p).then(function () { D.porteros.push(p); });
       });
     }, Promise.resolve()).then(function () {
@@ -516,8 +517,8 @@ function importarBase() {
       A.pintar();
     });
   }).catch(function (e) {
-    if (btn) { btn.disabled = false; btn.textContent = 'Cargar LaLiga'; }
-    A.aviso('No se pudo cargar la base de LaLiga: ' + (e && e.message || e) + '. Hace falta conexión a internet.', 'error');
+    if (btn) { btn.disabled = false; btn.textContent = 'Cargar base'; }
+    A.aviso('No se pudo cargar la base de porteros: ' + (e && e.message || e) + '. Hace falta conexión a internet.', 'error');
   });
 }
 
