@@ -1,7 +1,7 @@
 /* Servicio en segundo plano: guarda la app en el navegador para que abra sin internet.
    Estrategia: primero red (así siempre llega la última versión), y si no hay conexión, copia guardada.
    Las fotos y escudos se guardan la primera vez que se ven. */
-const VERSION = 'goles-v4';
+const VERSION = 'goles-v5';
 const BASE = [
   './', 'index.html', 'config.js', 'manifest.webmanifest',
   'assets/styles.css', 'assets/zonas.js', 'assets/xlsx-min.js', 'assets/app.js',

@@ -140,6 +140,18 @@ observaciones, enlaces y archivos adjuntos (clips, informes…).
 Desde la ficha se añaden **informes de visionado** (fecha, partido, minutos,
 nota, observaciones).
 
+Cada portero puede llevar **estrella** (☆/★ en la tarjeta, la ficha y el
+formulario): los destacados van primero en lista, ranking y Excel y tienen su
+filtro «★ Destacados».
+
+**Cargar LaLiga** (en la cabecera de la lista y en el estado vacío) añade los
+porteros sub-23 de Primera y Segunda División con los datos oficiales de la API
+pública de LaLiga: nombre, nacimiento, lugar, nacionalidad, club, dorsal,
+altura, peso y foto (`datos/porteros-sub23.json` + `assets/fotos/sub23/`;
+generado el 21/12/2026). Solo añade los que no estén, por id, así que nunca pisa
+fichas ya tocadas; hace falta conexión. Pie, contrato y agente no están en esa
+fuente y se rellenan a mano. Las categorías RFEF no las cubre LaLiga.
+
 Lista con buscador, filtros por estado, categoría y edad (Sub-23 por defecto) y
 orden por nota, edad, nombre o club. **Ranking** con tabla de todos los
 apartados, estado y contrato. PDF de ficha individual y PDF del ranking
@@ -192,6 +204,8 @@ assets/finalizacion.js módulo Finalización de delanteros
 assets/penaltis.js     módulo Penaltis
 assets/entrenos.js     módulo Entrenos (diario de sesiones)
 assets/scouting.js     módulo Porteros Sub-23 (base de datos de scouting)
+datos/porteros-sub23.json  base inicial: porteros sub-23 de Primera y Segunda (LaLiga)
+assets/fotos/sub23/    fotos oficiales de esos porteros (160 px)
 assets/carpeta.js      copia automática en una carpeta del ordenador
 ```
 

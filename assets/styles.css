@@ -456,3 +456,13 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;back
 @media print{ .pdf-apaisado{page:apaisado} @page apaisado{size:A4 landscape;margin:10mm} }
 .pdf .sct-conclusion{margin-top:18px}
 @media (max-width:420px){ .modos a{font-size:9px;letter-spacing:.04em;padding-left:2px;padding-right:2px} }
+/* estrella (destacar portero) */
+.estrella{background:transparent;border:0;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;padding:4px 6px}
+.estrella.on{color:#FFB020}
+.estrella-card{position:absolute;top:4px;right:4px;z-index:2;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.sct-card{position:relative}
+.sct-card.destacado{border-color:#FFB020}
+.estrella-ficha{font-size:26px;vertical-align:middle;margin-right:4px;padding:0 4px 4px 0}
+.chip-estrella.sel{background:#FFB020;border-color:#FFB020;color:#0A1220}
+.est-ico{color:#FFB020}
+.pdf .est-ico{color:#C77700}

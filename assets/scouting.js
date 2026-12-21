@@ -20,7 +20,7 @@ var ABREV = { 'Juego aéreo': 'J. aéreo', 'Juego de pies': 'J. pies', 'Posicion
 var EDADES = [[0, 'Todas las edades'], [23, 'Sub-23'], [21, 'Sub-21'], [19, 'Sub-19']];
 var MAX_ADJUNTO_MB = 600;
 
-var D = { porteros: [], filtro: { estado: '', categoria: '', edad: 23, buscar: '', orden: 'nota' }, borrador: null, volverA: '#/sct', pendientes: [] };
+var D = { porteros: [], filtro: { estado: '', categoria: '', edad: 23, buscar: '', orden: 'nota', destacados: false }, borrador: null, volverA: '#/sct', pendientes: [] };
 
 function cargar() { return A.almacen.todosDe('scouting').then(function (r) { D.porteros = r || []; }); }
 
@@ -57,6 +57,7 @@ function filtrados() {
   var f = D.filtro, q = A.norm(f.buscar || '');
   return D.porteros.filter(function (p) {
     if (f.estado && p.estado !== f.estado) return false;
+    if (f.destacados && !p.destacado) return false;
     if (f.categoria && p.categoria !== f.categoria) return false;
     if (f.edad) { var e = edad(p); if (e == null || e >= f.edad) return false; }
     if (q && A.norm([p.nombre, p.club, p.nacionalidad, p.agente, p.observaciones].join(' ')).indexOf(q) < 0) return false;
@@ -65,7 +66,7 @@ function filtrados() {
     if (f.orden === 'nombre') return (a.nombre || '').localeCompare(b.nombre || '');
     if (f.orden === 'edad') return (a.nacimiento || '9999').localeCompare(b.nacimiento || '9999') * -1;
     if (f.orden === 'club') return (a.club || '').localeCompare(b.club || '');
-    return (nota(b) || 0) - (nota(a) || 0) || (a.nombre || '').localeCompare(b.nombre || '');
+    return (b.destacado ? 1 : 0) - (a.destacado ? 1 : 0) || (nota(b) || 0) - (nota(a) || 0) || (a.nombre || '').localeCompare(b.nombre || '');
   });
 }
 
@@ -102,13 +103,27 @@ function fotoHtml(p, clase) {
   return '<span class="img-wrap"><span class="avatar avatar-sil ' + (clase || '') + '" title="' + esc(p.nombre || '') + '"></span></span>';
 }
 
+function estrellaHtml(p, clase) {
+  return '<button type="button" class="estrella' + (p.destacado ? ' on' : '') + (clase ? ' ' + clase : '') + '" data-estrella="' + esc(p.id) + '" title="' + (p.destacado ? 'Quitar estrella' : 'Destacar con estrella') + '" aria-label="Destacar">' + (p.destacado ? '★' : '☆') + '</button>';
+}
+function alternarEstrella(id) {
+  var p = D.porteros.filter(function (x) { return x.id === id; })[0]; if (!p) return Promise.resolve();
+  p.destacado = !p.destacado;
+  return A.almacen.guardarEn('scouting', p).then(function () { A.respaldar(p, null); A.pintar(); });
+}
+function clickEstrella(e) {
+  var b = e.target.closest('[data-estrella]');
+  if (!b) return false;
+  e.preventDefault(); e.stopPropagation(); alternarEstrella(b.getAttribute('data-estrella')); return true;
+}
+
 function badgeEstado(p) {
   return p.estado ? '<span class="badge sct-estado" style="border-color:' + COLOR_ESTADO[p.estado] + ';color:' + COLOR_ESTADO[p.estado] + '">' + esc(p.estado) + '</span>' : '';
 }
 
 function tarjeta(p) {
   var e = edad(p), nt = nota(p);
-  return '<a class="jugador-card sct-card" href="#/sct-ficha/' + encodeURIComponent(p.id) + '">' + fotoHtml(p) +
+  return '<a class="jugador-card sct-card' + (p.destacado ? ' destacado' : '') + '" href="#/sct-ficha/' + encodeURIComponent(p.id) + '">' + estrellaHtml(p, 'estrella-card') + fotoHtml(p) +
     '<div class="jug-nombre">' + esc(p.nombre || 'Sin nombre') + '</div>' +
     '<div class="jug-sub">' + (e != null ? e + ' años · ' + esc(etiquetaEdad(p)) : 'Edad sin datos') + (p.club ? ' · ' + esc(p.club) : '') + '</div>' +
     '<div class="jug-stats"><strong class="sct-nota">' + (nt != null ? nt : '—') + '</strong> ' + badgeEstado(p) + '</div></a>';
@@ -122,7 +137,8 @@ function filtrosHtml() {
     A.campoSelect('f-estado', 'Estado', ESTADOS, f.estado, 'Todos los estados') +
     (cats.length > 1 ? A.campoSelect('f-categoria', 'Categoría', cats.sort(), f.categoria, 'Todas') : '') +
     A.campoSelect('f-orden', 'Ordenar por', ['nota', 'edad', 'nombre', 'club'], f.orden) + '</div>' +
-    '<div class="chips chips-ultimas">' + EDADES.map(function (u) { return '<button type="button" class="chip' + (String(f.edad) === String(u[0]) ? ' sel' : '') + '" data-edad="' + u[0] + '">' + u[1] + '</button>'; }).join('') + '</div>';
+    '<div class="chips chips-ultimas">' + EDADES.map(function (u) { return '<button type="button" class="chip' + (String(f.edad) === String(u[0]) ? ' sel' : '') + '" data-edad="' + u[0] + '">' + u[1] + '</button>'; }).join('') +
+      '<button type="button" class="chip chip-estrella' + (f.destacados ? ' sel' : '') + '" data-dest="1">★ Destacados</button></div>';
 }
 
 function montarFiltros(app) {
@@ -133,7 +149,8 @@ function montarFiltros(app) {
 function clickFiltros(e) {
   var u = e.target.closest('[data-edad]');
   if (u) { D.filtro.edad = parseInt(u.getAttribute('data-edad'), 10) || 0; A.pintar(); return true; }
-  return false;
+  if (e.target.closest('[data-dest]')) { D.filtro.destacados = !D.filtro.destacados; A.pintar(); return true; }
+  return clickEstrella(e);
 }
 function gridHtml() {
   var ps = filtrados();
@@ -143,12 +160,17 @@ function gridHtml() {
 /* ------------------------------ Vista: lista ------------------------------ */
 
 function vistaLista(app) {
-  app.onclick = function (e) { if (clickFiltros(e)) return; if (e.target.closest('a[href^="#/sct-ficha/"]')) D.volverA = '#/sct'; };
+  app.onclick = function (e) {
+    if (clickFiltros(e)) return;
+    if (e.target.closest('#btn-importar-base')) { e.preventDefault(); importarBase(); return; }
+    if (e.target.closest('a[href^="#/sct-ficha/"]')) D.volverA = '#/sct';
+  };
   var c = function (est) { return D.porteros.filter(function (p) { return p.estado === est; }).length; };
+  var dest = D.porteros.filter(function (p) { return p.destacado; }).length;
   var sub23 = D.porteros.filter(function (p) { var e = edad(p); return e != null && e < 23; }).length;
-  app.innerHTML = '<div class="vista"><div class="vista-cab"><h1>Porteros Sub-23</h1><div class="cab-acciones">' + (D.porteros.length ? '<a class="btn" href="#/sct-informe">Ranking</a>' : '') + '<a class="btn primary" href="#/sct-nuevo">+ Nuevo portero</a></div></div>' +
-    (!D.porteros.length ? '<div class="vacio"><h2>Sin porteros todavía</h2><p>Crea la ficha de cada portero joven que sigas: datos, club, contrato, valoración por apartados y tus informes de cada partido que le veas.</p><a class="btn primary grande" href="#/sct-nuevo">+ Crear la primera ficha</a></div>' :
-      '<div class="kpis">' + A.kpi(D.porteros.length, 'Porteros') + A.kpi(sub23, 'Sub-23') + A.kpi(c('Prioritario'), 'Prioritarios') + A.kpi(c('Interesa'), 'Interesan') + '</div>' +
+  app.innerHTML = '<div class="vista"><div class="vista-cab"><h1>Porteros Sub-23</h1><div class="cab-acciones">' + (D.porteros.length ? '<a class="btn" href="#/sct-informe">Ranking</a>' : '') + '<button type="button" class="btn" id="btn-importar-base" title="Añade los porteros sub-23 de Primera y Segunda División con los datos oficiales de LaLiga (hace falta conexión)">Cargar LaLiga</button><a class="btn primary" href="#/sct-nuevo">+ Nuevo portero</a></div></div>' +
+    (!D.porteros.length ? '<div class="vacio"><h2>Sin porteros todavía</h2><p>Crea la ficha de cada portero joven que sigas: datos, club, contrato, valoración por apartados y tus informes de cada partido que le veas.</p><p><a class="btn primary grande" href="#/sct-nuevo">+ Crear la primera ficha</a></p><p class="nota">O empieza con la base de <strong>porteros sub-23 de Primera y Segunda División</strong> (datos oficiales de LaLiga: nacimiento, altura, nacionalidad, club y foto). Luego añades valoración, visionados y los de otras categorías. Hace falta conexión.</p><p><button type="button" class="btn grande" id="btn-importar-base">Cargar porteros de LaLiga</button></p></div>' :
+      '<div class="kpis">' + A.kpi(D.porteros.length, 'Porteros') + A.kpi(sub23, 'Sub-23') + A.kpi(dest, 'Destacados', '★') + A.kpi(c('Prioritario'), 'Prioritarios') + '</div>' +
       filtrosHtml() + '<div class="jugadores-grid" id="sct-grid">' + gridHtml() + '</div>') + '</div>';
   montarFiltros(app);
 }
@@ -157,7 +179,7 @@ function vistaLista(app) {
 
 function borradorNuevo() {
   return { id: A.idNuevo(), creado: Date.now(), nombre: '', nacimiento: '', nacionalidad: 'España', club: '', categoria: '', altura: '', pie: '', contrato: '', agente: '',
-           estado: 'Seguimiento', foto: '', valoracion: {}, fortalezas: '', debilidades: '', observaciones: '', enlaces: '', visionados: [], adjuntos: [] };
+           estado: 'Seguimiento', destacado: false, foto: '', lugar: '', peso: '', dorsal: '', fuente: '', fuenteUrl: '', valoracion: {}, fortalezas: '', debilidades: '', observaciones: '', enlaces: '', visionados: [], adjuntos: [] };
 }
 
 function filaValoracion(k, v) {
@@ -185,13 +207,17 @@ function vistaFormulario(app, id) {
       A.campoTexto('nombre', 'Nombre', p.nombre, { placeholder: 'Nombre y apellidos' }) +
       A.campoTexto('nacimiento', 'Fecha de nacimiento', p.nacimiento, { tipo: 'date' }) +
       A.campoTexto('nacionalidad', 'Nacionalidad', p.nacionalidad) +
+      A.campoTexto('lugar', 'Lugar de nacimiento', p.lugar || '') +
       A.campoTexto('club', 'Club', p.club, { lista: (CFG.RIVALES || []).concat(CFG.EQUIPOS || []) }) +
       A.campoSelect('categoria', 'Categoría', CATEGORIAS, p.categoria, 'Elige') +
       A.campoTexto('altura', 'Altura (cm)', p.altura, { tipo: 'number', min: 150, max: 220, inputmode: 'numeric' }) +
+      A.campoTexto('peso', 'Peso (kg)', p.peso || '', { tipo: 'number', min: 50, max: 120, inputmode: 'numeric' }) +
+      A.campoTexto('dorsal', 'Dorsal', p.dorsal || '', { tipo: 'number', min: 1, max: 99, inputmode: 'numeric' }) +
       A.campoTexto('contrato', 'Contrato hasta', p.contrato, { placeholder: '2028' }) +
       A.campoTexto('agente', 'Agente / representante', p.agente) + '</div>' +
       '<div class="rejilla-chips"><div><span class="et">Pie</span>' + A.chips('pie', PIES, p.pie) + '</div>' +
-        '<div><span class="et">Estado</span>' + A.chips('estado', ESTADOS, p.estado) + '</div></div></section>' +
+        '<div><span class="et">Estado</span>' + A.chips('estado', ESTADOS, p.estado) + '</div>' +
+        '<div><span class="et">Estrella</span><div class="chips"><button type="button" class="chip chip-estrella' + (p.destacado ? ' sel' : '') + '" id="chip-destacado">' + (p.destacado ? '★ Destacado' : '☆ Destacar') + '</button></div></div></div></section>' +
     '<section class="bloque"><h2>2 · Valoración</h2><p class="nota">De 0 a 10 por apartado. 0 = sin valorar. La nota global es la media de los apartados valorados.</p>' +
       '<div class="sct-vals">' + APARTADOS.map(function (k) { return filaValoracion(k, p.valoracion[k]); }).join('') + '</div>' +
       '<div class="rejilla">' +
@@ -223,6 +249,7 @@ function vistaFormulario(app, id) {
     var campo = b.getAttribute('data-chip'), valor = b.getAttribute('data-valor');
     p[campo] = p[campo] === valor ? '' : valor; A.marcarChip(form, campo, p[campo]);
   });
+  $('#chip-destacado', form).addEventListener('click', function () { p.destacado = !p.destacado; this.classList.toggle('sel', p.destacado); this.textContent = p.destacado ? '★ Destacado' : '☆ Destacar'; });
   $('#in-foto', form).addEventListener('change', function (ev) {
     var f = ev.target.files && ev.target.files[0]; if (!f) return;
     A.leerImagen(f, 480).then(function (d) { p.foto = d; $('#sct-foto', form).innerHTML = fotoHtml(p, 'grande'); }).catch(function (e) { A.aviso(e.message, 'error'); });
@@ -305,9 +332,10 @@ function guardar(p, destino) {
 
 function datosHtml(p) {
   var e = edad(p);
-  var filas = [['Edad', e != null ? e + ' años (' + etiquetaEdad(p) + ')' : ''], ['Nacimiento', p.nacimiento ? A.fechaCorta(p.nacimiento) : ''], ['Nacionalidad', p.nacionalidad], ['Club', p.club], ['Categoría', p.categoria],
-               ['Altura', p.altura ? p.altura + ' cm' : ''], ['Pie', p.pie], ['Contrato hasta', p.contrato], ['Agente', p.agente]].filter(function (f) { return f[1]; });
-  return '<dl class="sct-datos">' + filas.map(function (f) { return '<dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd>'; }).join('') + '</dl>';
+  var filas = [['Edad', e != null ? e + ' años (' + etiquetaEdad(p) + ')' : ''], ['Nacimiento', p.nacimiento ? A.fechaCorta(p.nacimiento) + (p.lugar ? ' · ' + p.lugar : '') : (p.lugar || '')], ['Nacionalidad', p.nacionalidad], ['Club', (p.club || '') + (p.dorsal ? ' · dorsal ' + p.dorsal : '')], ['Categoría', p.categoria],
+               ['Altura', p.altura ? p.altura + ' cm' + (p.peso ? ' · ' + p.peso + ' kg' : '') : (p.peso ? p.peso + ' kg' : '')], ['Pie', p.pie], ['Contrato hasta', p.contrato], ['Agente', p.agente]].filter(function (f) { return f[1]; });
+  return '<dl class="sct-datos">' + filas.map(function (f) { return '<dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd>'; }).join('') +
+    (p.fuente ? '<dt>Fuente</dt><dd>' + (p.fuenteUrl ? '<a class="link" href="' + esc(p.fuenteUrl) + '" target="_blank" rel="noopener">' + esc(p.fuente) + '</a>' : esc(p.fuente)) + '</dd>' : '') + '</dl>';
 }
 
 function valoracionHtml(p, pdf) {
@@ -341,7 +369,7 @@ function vistaFicha(app, id) {
 
   app.innerHTML = '<div class="vista">' +
     '<div class="vista-cab"><a class="btn" href="' + esc(D.volverA || '#/sct') + '">← Volver</a><div class="cab-acciones"><a class="btn" href="#/sct-pdf/' + encodeURIComponent(p.id) + '">PDF</a><a class="btn primary" href="#/sct-editar/' + encodeURIComponent(p.id) + '">Editar</a></div></div>' +
-    '<div class="equipo-cab">' + fotoHtml(p) + '<div><h1>' + esc(p.nombre) + '</h1><p class="nota">' + [edad(p) != null ? edad(p) + ' años' : '', p.club, p.categoria, p.pie ? 'Pie ' + p.pie.toLowerCase() : ''].filter(Boolean).map(esc).join(' · ') + '</p>' + badgeEstado(p) + (etiquetaEdad(p) ? ' <span class="badge">' + esc(etiquetaEdad(p)) + '</span>' : '') + '</div></div>' +
+    '<div class="equipo-cab">' + fotoHtml(p) + '<div><h1>' + estrellaHtml(p, 'estrella-ficha') + esc(p.nombre) + '</h1><p class="nota">' + [edad(p) != null ? edad(p) + ' años' : '', p.club, p.categoria, p.pie ? 'Pie ' + p.pie.toLowerCase() : ''].filter(Boolean).map(esc).join(' · ') + '</p>' + badgeEstado(p) + (etiquetaEdad(p) ? ' <span class="badge">' + esc(etiquetaEdad(p)) + '</span>' : '') + '</div></div>' +
     '<div class="kpis">' + A.kpi(nt != null ? nt : '—', 'Nota global', 'media de apartados') + A.kpi(nv != null ? nv : '—', 'Nota visionados', p.visionados.length + ' informe' + (p.visionados.length === 1 ? '' : 's')) +
       A.kpi(p.contrato || '—', 'Contrato hasta') + A.kpi(p.altura ? p.altura + ' cm' : '—', 'Altura') + '</div>' +
     '<div class="mapas"><div class="mapa"><h3>Perfil</h3>' + svgRadar(p.valoracion, { comparar: otros.length ? media : null }) + (otros.length ? '<p class="nota leyenda-radar"><i class="l-val"></i> ' + esc(p.nombre.split(' ')[0]) + ' <i class="l-cmp"></i> media de los demás porteros</p>' : '') + '</div>' +
@@ -359,6 +387,7 @@ function vistaFicha(app, id) {
     '</div>';
 
   app.onclick = function (e) {
+    if (clickEstrella(e)) return;
     var adj = e.target.closest('[data-adjunto]');
     if (adj) { e.preventDefault(); abrirAdjunto(adj.getAttribute('data-adjunto')); return; }
     var qv = e.target.closest('[data-quitar-vis]');
@@ -387,7 +416,7 @@ function filasRanking(ps, pdf) {
     APARTADOS.map(function (k) { return '<th class="num" title="' + esc(k) + '">' + esc(ABREV[k] || k.slice(0, 8)) + '</th>'; }).join('') + '<th>Estado</th><th>Contrato</th></tr></thead><tbody>' +
     ps.map(function (p, i) {
       var v = p.valoracion || {}, nt = nota(p);
-      return '<tr' + (pdf ? '' : ' data-id="' + esc(p.id) + '"') + '><td>' + (i + 1) + '</td><td><strong>' + esc(p.nombre) + '</strong></td><td class="num">' + (edad(p) != null ? edad(p) : '') + '</td><td>' + esc(p.club || '') + '</td><td>' + esc(p.categoria || '') + '</td>' +
+      return '<tr' + (pdf ? '' : ' data-id="' + esc(p.id) + '"') + '><td>' + (i + 1) + '</td><td>' + (p.destacado ? '<span class="est-ico">★</span> ' : '') + '<strong>' + esc(p.nombre) + '</strong></td><td class="num">' + (edad(p) != null ? edad(p) : '') + '</td><td>' + esc(p.club || '') + '</td><td>' + esc(p.categoria || '') + '</td>' +
         '<td class="num"><strong>' + (nt != null ? nt : '—') + '</strong></td><td class="num">' + (p.visionados || []).length + (notaVisionados(p) != null ? ' (' + notaVisionados(p) + ')' : '') + '</td>' +
         APARTADOS.map(function (k) { var x = parseFloat(v[k]); return '<td class="num ent-celda" style="--i:' + (isFinite(x) ? x / 10 : 0) + '">' + (isFinite(x) ? x : '') + '</td>'; }).join('') +
         '<td>' + esc(p.estado || '') + '</td><td>' + esc(p.contrato || '') + '</td></tr>';
@@ -429,7 +458,7 @@ function vistaPDFFicha(app, id) {
   if (otros.length) APARTADOS.forEach(function (k) { var vals = otros.map(function (x) { return parseFloat((x.valoracion || {})[k]); }).filter(isFinite); if (vals.length) media[k] = vals.reduce(function (t, x) { return t + x; }, 0) / vals.length; });
   app.innerHTML = '<div class="pdf-controles no-print"><a class="btn" href="#/sct-ficha/' + encodeURIComponent(p.id) + '">← Volver</a><button type="button" class="btn primary grande" id="btn-imprimir">Guardar como PDF</button>' +
       '<p class="nota">Se abre el diálogo de impresión del navegador: elige «Guardar como PDF».</p></div>' +
-    '<div class="pdf">' + cabPDF(esc(p.nombre), [edad(p) != null ? edad(p) + ' años (' + etiquetaEdad(p) + ')' : '', p.club, p.categoria, p.estado].filter(Boolean).map(esc).join(' · '), fotoHtml(p)) +
+    '<div class="pdf">' + cabPDF((p.destacado ? '<span class="est-ico">★</span> ' : '') + esc(p.nombre), [edad(p) != null ? edad(p) + ' años (' + etiquetaEdad(p) + ')' : '', p.club, p.categoria, p.estado].filter(Boolean).map(esc).join(' · '), fotoHtml(p)) +
       '<section class="pdf-kpis">' + A.kpi(nt != null ? nt : '—', 'Nota global') + A.kpi(nv != null ? nv : '—', 'Visionados', (p.visionados || []).length + ' informes') + A.kpi(p.altura ? p.altura + ' cm' : '—', 'Altura') + A.kpi(p.pie || '—', 'Pie') + A.kpi(p.contrato || '—', 'Contrato hasta') + '</section>' +
       '<section class="pdf-fila"><div class="pdf-bloque"><h3>Perfil</h3>' + svgRadar(p.valoracion, { comparar: otros.length ? media : null }) + (otros.length ? '<p class="nota leyenda-radar"><i class="l-val"></i> ' + esc(p.nombre.split(' ')[0]) + ' <i class="l-cmp"></i> media de la base de datos</p>' : '') + '</div>' +
         '<div class="pdf-bloque"><h3>Valoración por apartados</h3>' + valoracionHtml(p, true) + '</div></section>' +
@@ -454,21 +483,59 @@ function vistaPDFRanking(app) {
   $('#btn-imprimir', app).addEventListener('click', function () { window.print(); });
 }
 
+/* ------------------------------ Base inicial (LaLiga) ------------------------------ */
+
+/* datos/porteros-sub23.json: porteros sub-23 de Primera y Segunda con los
+   datos oficiales de LaLiga. Añade solo los que no estén (por id): nunca
+   pisa fichas que el entrenador ya haya tocado. Las fotos se guardan
+   dentro de la ficha para que se vean sin conexión. */
+function fotoDataURL(ruta) {
+  if (!ruta) return Promise.resolve('');
+  return fetch(ruta).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (b) {
+    return new Promise(function (res) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = function () { res(''); }; fr.readAsDataURL(b); });
+  }).catch(function () { return ''; });
+}
+function importarBase() {
+  var btn = $('#btn-importar-base'); if (btn) { btn.disabled = true; btn.textContent = 'Cargando…'; }
+  return fetch('datos/porteros-sub23.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (base) {
+    var lista = base.porteros || [], ya = {};
+    D.porteros.forEach(function (p) { ya[p.id] = 1; });
+    var nuevos = lista.filter(function (x) { return x.id && !ya[x.id]; });
+    return nuevos.reduce(function (q, x) {
+      return q.then(function () { return fotoDataURL(x.foto); }).then(function (foto) {
+        var p = borradorNuevo();
+        p.id = x.id; p.nombre = x.nombre || x.nombreCompleto || ''; p.nombreCompleto = x.nombreCompleto || ''; p.nacimiento = x.nacimiento || ''; p.lugar = x.lugar || '';
+        p.nacionalidad = x.nacionalidad || ''; p.club = x.club || ''; p.categoria = x.categoria || ''; p.altura = x.altura || ''; p.peso = x.peso || ''; p.dorsal = x.dorsal || '';
+        p.foto = foto; p.fuente = x.fuente || 'LaLiga'; p.fuenteUrl = x.fuenteUrl || '';
+        p.observaciones = 'Ficha creada desde la base de LaLiga (' + (base.generado || '') + ').' + (x.cedido ? ' Cedido.' : '');
+        return A.almacen.guardarEn('scouting', p).then(function () { D.porteros.push(p); });
+      });
+    }, Promise.resolve()).then(function () {
+      if (nuevos.length) A.respaldar(null, null);
+      A.aviso(nuevos.length ? nuevos.length + ' porteros añadidos' + (lista.length - nuevos.length ? ' (' + (lista.length - nuevos.length) + ' ya estaban)' : '') + '.' : 'Ya tenías todos los porteros de la base (' + lista.length + ').', 'ok');
+      A.pintar();
+    });
+  }).catch(function (e) {
+    if (btn) { btn.disabled = false; btn.textContent = 'Cargar LaLiga'; }
+    A.aviso('No se pudo cargar la base de LaLiga: ' + (e && e.message || e) + '. Hace falta conexión a internet.', 'error');
+  });
+}
+
 /* ------------------------------ Excel y copia ------------------------------ */
 
 function hojasExcel() {
   if (!D.porteros.length) return [];
-  var cab = ['ID', 'NOMBRE', 'NACIMIENTO', 'EDAD', 'CATEGORIA EDAD', 'NACIONALIDAD', 'CLUB', 'CATEGORIA', 'ALTURA', 'PIE', 'CONTRATO', 'AGENTE', 'ESTADO', 'NOTA GLOBAL', 'NOTA VISIONADOS', 'VISIONADOS'].concat(APARTADOS).concat(['FORTALEZAS', 'A MEJORAR', 'OBSERVACIONES', 'ENLACES', 'ARCHIVOS', 'ID APP']);
-  var ps = D.porteros.slice().sort(function (a, b) { return (nota(b) || 0) - (nota(a) || 0); });
+  var cab = ['ID', 'ESTRELLA', 'NOMBRE', 'NACIMIENTO', 'EDAD', 'CATEGORIA EDAD', 'NACIONALIDAD', 'LUGAR', 'CLUB', 'CATEGORIA', 'ALTURA', 'PESO', 'PIE', 'CONTRATO', 'AGENTE', 'ESTADO', 'NOTA GLOBAL', 'NOTA VISIONADOS', 'VISIONADOS'].concat(APARTADOS).concat(['FORTALEZAS', 'A MEJORAR', 'OBSERVACIONES', 'ENLACES', 'ARCHIVOS', 'ID APP']);
+  var ps = D.porteros.slice().sort(function (a, b) { return (b.destacado ? 1 : 0) - (a.destacado ? 1 : 0) || (nota(b) || 0) - (nota(a) || 0); });
   var filas = [cab].concat(ps.map(function (p, i) {
     var v = p.valoracion || {}, nt = nota(p), nv = notaVisionados(p);
-    return [i + 1, p.nombre || '', p.nacimiento || '', edad(p) != null ? edad(p) : '', etiquetaEdad(p), p.nacionalidad || '', p.club || '', p.categoria || '', p.altura ? parseInt(p.altura, 10) : '', p.pie || '', p.contrato || '', p.agente || '', p.estado || '',
+    return [i + 1, p.destacado ? '★' : '', p.nombre || '', p.nacimiento || '', edad(p) != null ? edad(p) : '', etiquetaEdad(p), p.nacionalidad || '', p.lugar || '', p.club || '', p.categoria || '', p.altura ? parseInt(p.altura, 10) : '', p.peso ? parseInt(p.peso, 10) : '', p.pie || '', p.contrato || '', p.agente || '', p.estado || '',
             nt != null ? nt : '', nv != null ? nv : '', (p.visionados || []).length].concat(APARTADOS.map(function (k) { var x = parseFloat(v[k]); return isFinite(x) ? x : ''; }))
       .concat([p.fortalezas || '', p.debilidades || '', p.observaciones || '', p.enlaces || '', (p.adjuntos || []).map(function (a) { return a.nombre; }).join('; '), p.id]);
   }));
   var vis = [['PORTERO', 'FECHA', 'PARTIDO', 'MINUTOS', 'NOTA', 'OBSERVACIONES']];
   ps.forEach(function (p) { (p.visionados || []).forEach(function (v) { vis.push([p.nombre, v.fecha || '', v.partido || '', v.minutos ? parseInt(v.minutos, 10) : '', v.nota !== '' && v.nota != null ? parseFloat(v.nota) : '', v.observaciones || '']); }); });
-  var hojas = [{ nombre: 'PORTEROS SUB23', filas: filas, congelar: 1, filtro: true, anchos: [5, 26, 11, 6, 10, 12, 20, 18, 7, 11, 9, 20, 12, 8, 8, 7].concat(APARTADOS.map(function () { return 8; })).concat([36, 36, 50, 36, 30, 14]) }];
+  var hojas = [{ nombre: 'PORTEROS SUB23', filas: filas, congelar: 1, filtro: true, anchos: [5, 5, 26, 11, 6, 10, 12, 16, 20, 18, 7, 6, 11, 9, 20, 12, 8, 8, 7].concat(APARTADOS.map(function () { return 8; })).concat([36, 36, 50, 36, 30, 14]) }];
   if (vis.length > 1) hojas.push({ nombre: 'VISIONADOS', filas: vis, congelar: 1, filtro: true, anchos: [26, 11, 30, 8, 6, 60] });
   return hojas;
 }
