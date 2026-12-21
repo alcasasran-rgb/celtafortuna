@@ -1,4 +1,4 @@
-# Goles encajados · app para entrenador de porteros
+# Celta Fortuna · Gestión de Portería · app para entrenador de porteros
 
 Registra cada gol encajado desde el clip, etiqueta la jugada con **tus 20 zonas
 de campo propio y tus 8 zonas de portería**, y genera el Excel con la estructura

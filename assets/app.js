@@ -414,10 +414,10 @@ document.addEventListener('click', function (e) {
 /* ============================== Arranque ============================== */
 
 function arrancar() {
-  var marca = CFG.MARCA || 'Goles encajados';
+  var marca = CFG.MARCA || 'Gestión de Portería';
   var partes = marca.split('·');
   $('#brand-club').textContent = (partes[0] || marca).trim();
-  $('#brand-sub').textContent = (partes[1] || 'Goles encajados').trim();
+  $('#brand-sub').textContent = (partes[1] || 'Gestión de Portería').trim();
   document.title = marca;
 
   /* Almacenamiento persistente: el navegador no borrará los datos por

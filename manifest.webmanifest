@@ -1,7 +1,7 @@
 {
-  "name": "Celta Fortuna · Goles encajados",
-  "short_name": "Goles",
-  "description": "Registro y análisis de goles encajados para el entrenador de porteros.",
+  "name": "Celta Fortuna · Gestión de Portería",
+  "short_name": "Portería",
+  "description": "Gestión de portería del Celta Fortuna: goles encajados, penaltis, finalización, entrenos y porteros sub-23.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

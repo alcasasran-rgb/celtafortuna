@@ -5,7 +5,7 @@
 window.CONFIG = {
 
   /* Nombre que aparece en la cabecera y en la primera hoja del Excel. */
-  MARCA: 'Celta Fortuna · Goles encajados',
+  MARCA: 'Celta Fortuna · Gestión de Portería',
 
   /* Porteros que entrenas. El primero sale preseleccionado.
      Añade o quita nombres entre comillas, separados por comas.
